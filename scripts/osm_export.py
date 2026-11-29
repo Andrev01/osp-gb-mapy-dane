@@ -58,13 +58,25 @@ LAYERS = {
     "hydranty": ['nwr["emergency"="fire_hydrant"]'],
     "aed": ['nwr["emergency"="defibrillator"]'],
     "ladowiska": ['nwr["aeroway"~"^(helipad|heliport)$"]'],
+    # 1.3.2b: dojazdy dla służb – punkty dojazdu ratunkowego, drogi z przejazdem dla pojazdów uprzywilejowanych, bramy/szlabany.
+    "dojazdy": [
+        'nwr["emergency"="access_point"]',
+        'node["highway"="emergency_access_point"]',
+        'way["highway"]["emergency"~"^(yes|designated)$"]',
+        'node["barrier"]["emergency"~"^(yes|designated)$"]',
+    ],
 }
+
+# 1.3.2b: warstwy z przebiegiem dróg – zapytanie „out geom”; droga dostaje punkt w środku przebiegu i tag „_g”
+# z przebiegiem „lat,lon;lat,lon;…” (format pliku bez zmian – aplikacja czyta „_g” jak zwykły tag).
+GEOM = {"dojazdy"}
 
 KEEP_EXACT = {
     "name", "official_name", "short_name", "operator", "ref", "description", "note", "access", "indoor", "level",
     "phone", "opening_hours", "website", "emergency", "amenity", "capacity", "volume", "water_source", "flow_rate",
     "model", "manufacturer", "height", "tower:type", "man_made", "check_date", "healthcare", "healthcare:speciality",
     "defibrillator:location", "location", "aeroway", "lit", "surface", "icao",
+    "highway", "barrier", "locked", "_g",
 }
 KEEP_PREFIX = ("addr:", "contact:", "fire_hydrant:", "water_tank:", "siren:", "suction_point:", "couplings")
 
@@ -73,9 +85,9 @@ def keep_tags(tags):
     return {k: v for k, v in tags.items() if k in KEEP_EXACT or k.startswith(KEEP_PREFIX)}
 
 
-def query(filters, tile):
+def query(filters, tile, geom=False):
     bbox = "(%s,%s,%s,%s);" % tile
-    q = "[out:json][timeout:180];(" + "".join(f + bbox for f in filters) + ");out center tags;"
+    q = "[out:json][timeout:180];(" + "".join(f + bbox for f in filters) + ");" + ("out geom;" if geom else "out center tags;")
     data = urllib.parse.urlencode({"data": q}).encode()
     last = None
     order = [_preferred[0]] + [x for x in SERVERS if x != _preferred[0]]
@@ -100,12 +112,23 @@ def export_layer(name, filters, out_dir):
     by_id = {}
     for i, tile in enumerate(TILES):
         print(" %s: obszar %d/16 %s" % (name, i + 1, tile), flush=True)
-        for e in query(filters, tile):
+        geom = name in GEOM
+        for e in query(filters, tile, geom):
+            tags = dict(e.get("tags", {}))
             pos = e if "lat" in e else e.get("center")
+            g = e.get("geometry") if geom else None
+            if g:
+                pts = [p for p in g if p and "lat" in p and "lon" in p]
+                if not pts:
+                    continue
+                pos = pts[len(pts) // 2]
+                # przebieg tylko dla dróg (punkt dojazdu narysowany jako obszar – sam punkt)
+                if "highway" in tags and tags.get("emergency") != "access_point" and len(pts) >= 2:
+                    tags["_g"] = ";".join("%.6f,%.6f" % (p["lat"], p["lon"]) for p in pts)
             if not pos:
                 continue
             oid = e["id"] * 4 + {"way": 1, "relation": 2}.get(e.get("type"), 0)
-            by_id[oid] = {"id": oid, "lat": round(pos["lat"], 6), "lon": round(pos["lon"], 6), "t": keep_tags(e.get("tags", {}))}
+            by_id[oid] = {"id": oid, "lat": round(pos["lat"], 6), "lon": round(pos["lon"], 6), "t": keep_tags(tags)}
         time.sleep(3)
     pts = list(by_id.values())
     n = GRID.get(name, 4)
