@@ -53,7 +53,7 @@ LAYERS = {
     "straznice": ['nwr["amenity"="fire_station"]'],
     "syreny": ['nwr["emergency"="siren"]', 'nwr["tower:type"="siren"]', 'nwr["man_made"="siren"]'],
     "zbiorki": ['nwr["emergency"="assembly_point"]'],
-    "sluzby": ['nwr["emergency"="ambulance_station"]', 'nwr["amenity"="hospital"]', 'nwr["amenity"="police"]'],
+    "sluzby": ['nwr["emergency"="ambulance_station"]', 'nwr["amenity"="hospital"]', 'nwr["amenity"="police"]', 'nwr["emergency"="mountain_rescue"]'],
     "woda": ['nwr["emergency"~"^(water_tank|fire_water_pond|suction_point)$"]'],
     "hydranty": ['nwr["emergency"="fire_hydrant"]'],
     "aed": ['nwr["emergency"="defibrillator"]'],
