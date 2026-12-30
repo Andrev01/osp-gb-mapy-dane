@@ -65,6 +65,11 @@ LAYERS = {
         'way["highway"]["emergency"~"^(yes|designated)$"]',
         'node["barrier"]["emergency"~"^(yes|designated)$"]',
     ],
+    # 1.4.7: przejazdy i przejścia kolejowe z numerem z żółtej naklejki PLK (moduł Kolej).
+    "przejazdy": [
+        'node["railway"~"^(level_crossing|crossing)$"]["ref"]',
+        'node["railway"~"^(level_crossing|crossing)$"]["railway:ref"]',
+    ],
 }
 
 # 1.3.2b: warstwy z przebiegiem dróg – zapytanie „out geom”; droga dostaje punkt w środku przebiegu i tag „_g”
@@ -76,7 +81,7 @@ KEEP_EXACT = {
     "phone", "opening_hours", "website", "emergency", "amenity", "capacity", "volume", "water_source", "flow_rate",
     "model", "manufacturer", "height", "tower:type", "man_made", "check_date", "healthcare", "healthcare:speciality",
     "defibrillator:location", "location", "aeroway", "lit", "surface", "icao",
-    "highway", "barrier", "locked", "_g",
+    "highway", "barrier", "locked", "_g", "railway", "railway:ref",
 }
 KEEP_PREFIX = ("addr:", "contact:", "fire_hydrant:", "water_tank:", "siren:", "suction_point:", "couplings")
 
